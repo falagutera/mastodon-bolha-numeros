@@ -3,6 +3,10 @@
 All notable changes to numeros. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/numeros:<version>-<build>`.
 
+## 0.5.5 — 2026-12-01
+
+- **Traffic page link:** the "coming soon" note about requests and traffic is gone. With the new `NUMEROS_METRICS_URL` the public page ends with a link to the instance's traffic page (bolha.us: metricas.bolha.us); without it there is no such section.
+
 ## 0.5.4 — 2026-11-10
 
 - **Rankings:** a long handle (`@tiagojferreira`, `@rafzmilhomens@organica.social`) no longer runs over the "no total" count or out of the card; it ends in "…" like the name above it. Showed up mostly with a larger browser font.

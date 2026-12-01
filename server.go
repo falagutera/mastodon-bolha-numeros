@@ -158,30 +158,31 @@ type bkCard struct {
 }
 
 type view struct {
-	Lang, Other, OtherHref string
-	T                      map[string]string
-	Ready                  bool
-	Updated, Stale         string
-	Tiles                  []tile
-	Periods                []kv // key, label
-	Ranks                  []rankCard
-	Links                  []Link
-	LinkSubs               []string
-	Photos                 []Photo
-	PhotoAlts              []string
-	Polls                  []Poll
-	PollSubs               []string
-	NewUsers, Reports      []tile
-	ReportsAll             string
-	Clients, Languages     []barRow
-	Talkers                []barRow
-	Software, Space        []kv
-	Backups                []bkCard
-	BackupNote             string
-	Name                   string
-	ParentName, ParentURL  string
-	Version                string
-	MeHref                 string // "Seus números", when sign-in is on
+	Lang, Other, OtherHref  string
+	T                       map[string]string
+	Ready                   bool
+	Updated, Stale          string
+	Tiles                   []tile
+	Periods                 []kv // key, label
+	Ranks                   []rankCard
+	Links                   []Link
+	LinkSubs                []string
+	Photos                  []Photo
+	PhotoAlts               []string
+	Polls                   []Poll
+	PollSubs                []string
+	NewUsers, Reports       []tile
+	ReportsAll              string
+	Clients, Languages      []barRow
+	Talkers                 []barRow
+	Software, Space         []kv
+	Backups                 []bkCard
+	BackupNote              string
+	Name                    string
+	ParentName, ParentURL   string
+	MetricsName, MetricsURL string
+	Version                 string
+	MeHref                  string // "Seus números", when sign-in is on
 }
 
 func (s *server) page(w http.ResponseWriter, lang string) {
@@ -227,7 +228,8 @@ func (s *server) texts(lang string) map[string]string {
 func (s *server) view(lang string, snap *Snapshot, now time.Time) view {
 	t := s.texts(lang)
 	v := view{Lang: lang, T: t, Other: t["lang_other"], OtherHref: t["lang_href"], Version: version,
-		Name: s.cfg.name, ParentName: s.cfg.parentName, ParentURL: s.cfg.parentURL}
+		Name: s.cfg.name, ParentName: s.cfg.parentName, ParentURL: s.cfg.parentURL,
+		MetricsName: s.cfg.metricsName, MetricsURL: s.cfg.metricsURL}
 	if s.acc != nil {
 		v.MeHref = meHref(lang)
 	}

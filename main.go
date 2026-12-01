@@ -40,14 +40,15 @@ type config struct {
 	snapshotPath string
 
 	// What the page calls things; see README "Your instance".
-	name                  string // "bolha.us"; default: the instance's host
-	usPT, usEN            string // "a bolha" / "the bubble"; default "{name}"
-	headlinePT            string // raw HTML for the <h1>; default "{name} em <em>números</em>."
-	headlineEN            string
-	mediaStorage          string // shown as "Mídia (X)"
-	backupNotePT          string // note under the backup cards
-	backupNoteEN          string
-	parentName, parentURL string // "part of ..." in the footer
+	name                    string // "bolha.us"; default: the instance's host
+	usPT, usEN              string // "a bolha" / "the bubble"; default "{name}"
+	headlinePT              string // raw HTML for the <h1>; default "{name} em <em>números</em>."
+	headlineEN              string
+	mediaStorage            string // shown as "Mídia (X)"
+	backupNotePT            string // note under the backup cards
+	backupNoteEN            string
+	parentName, parentURL   string // "part of ..." in the footer
+	metricsName, metricsURL string // the instance's traffic page, linked at the end of the public page
 
 	platform []string // NUMEROS_PLATFORM: "kubernetes", optionally "rancher"
 
@@ -94,6 +95,13 @@ func loadConfig() (config, error) {
 		if p, err := url.Parse(c.parentURL); err != nil || p.Scheme != "https" || p.Host == "" {
 			return c, fmt.Errorf("config: NUMEROS_PARENT_URL %q must be an https URL", c.parentURL)
 		}
+	}
+	if c.metricsURL = env("NUMEROS_METRICS_URL", ""); c.metricsURL != "" {
+		p, err := url.Parse(c.metricsURL)
+		if err != nil || p.Scheme != "https" || p.Host == "" {
+			return c, fmt.Errorf("config: NUMEROS_METRICS_URL %q must be an https URL", c.metricsURL)
+		}
+		c.metricsName = p.Host
 	}
 	c.platform = strings.Fields(strings.ReplaceAll(env("NUMEROS_PLATFORM", ""), ",", " "))
 	for _, p := range c.platform {

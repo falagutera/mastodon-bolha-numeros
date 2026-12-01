@@ -157,6 +157,15 @@ func TestPage(t *testing.T) {
 		os.WriteFile(p+"/index.html", []byte(strings.Replace(body, `href="/numeros.css?v=`, `href="numeros.css?v=`, 1)), 0o600)
 		os.WriteFile(p+"/numeros.css", srv.css, 0o600)
 	}
+	if strings.Contains(body, "Acessos e tráfego") {
+		t.Error("traffic section without NUMEROS_METRICS_URL")
+	}
+	srv.cfg.metricsName, srv.cfg.metricsURL = "metricas.example", "https://metricas.example"
+	for path, want := range map[string]string{"/": "Acessos e tráfego", "/en/": "Visits and traffic"} {
+		if _, b := get(path); !strings.Contains(b, want) || !strings.Contains(b, `<a href="https://metricas.example">metricas.example</a>`) {
+			t.Errorf("%s: no link to the traffic page", path)
+		}
+	}
 	if strings.Contains(body, "style=") || strings.Contains(body, "<script") {
 		t.Error("inline style or script on the page: the CSP would block it")
 	}

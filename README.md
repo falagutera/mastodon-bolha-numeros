@@ -256,6 +256,7 @@ Nothing about bolha.us is built in; the page takes its names from the config.
 | `NUMEROS_HEADLINE` / `_EN` | "{name} em <em>números</em>." | the `<h1>`, as HTML |
 | `NUMEROS_MEDIA_STORAGE` | | shown as "Media (X)", e.g. `Wasabi` |
 | `NUMEROS_PARENT_NAME` / `_URL` | | "part of …" link in the footer |
+| `NUMEROS_METRICS_URL` | | the instance's traffic page (e.g. [metricas](https://gitlab.gutocarvalho.net/open/bolha/metricas)), linked at the end of the public page; empty: no such section |
 | `NUMEROS_BACKUP_NOTE` / `_EN` | | a note under the backup cards |
 
 #### External services
