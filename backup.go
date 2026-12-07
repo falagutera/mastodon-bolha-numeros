@@ -233,7 +233,8 @@ func velero(ctx context.Context, k *kubeAPI, ns, schedule, appNS string) (*Backu
 type databasusAPI struct {
 	base, email, password string
 	client                *http.Client
-	token                 string
+	token                 string // Bearer token (Databasus before 3.78)
+	session               string // the databasus_session cookie (3.78 and later)
 }
 
 func (d *databasusAPI) do(ctx context.Context, method, path string, body, out any) error {
@@ -253,6 +254,9 @@ func (d *databasusAPI) do(ctx context.Context, method, path string, body, out an
 	if d.token != "" {
 		req.Header.Set("Authorization", "Bearer "+d.token)
 	}
+	if d.session != "" {
+		req.AddCookie(&http.Cookie{Name: "databasus_session", Value: d.session})
+	}
 	resp, err := d.client.Do(req)
 	if err != nil {
 		return err
@@ -261,6 +265,15 @@ func (d *databasusAPI) do(ctx context.Context, method, path string, body, out an
 	if resp.StatusCode/100 != 2 {
 		io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
 		return fmt.Errorf("databasus %s: status %d", strings.SplitN(path, "?", 2)[0], resp.StatusCode)
+	}
+	for _, c := range resp.Cookies() {
+		if c.Name == "databasus_session" && c.MaxAge >= 0 && c.Value != "" {
+			d.session = c.Value
+		}
+	}
+	if out == nil {
+		io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
+		return nil
 	}
 	return json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(out)
 }
@@ -271,17 +284,31 @@ var periodDays = map[string]int{"DAY": 1, "WEEK": 7, "MONTH": 30, "THREE_MONTHS"
 // backups reads one database's backup config and its logical backups.
 func (d *databasusAPI) backups(ctx context.Context, name string) (*Backup, error) {
 	var sess struct {
-		Token string `json:"token"`
+		Token   string `json:"token"`
+		Outcome string `json:"outcome"`
 	}
-	d.token = ""
+	d.token, d.session = "", ""
+	defer func() { d.token, d.session = "", "" }()
 	if err := d.do(ctx, http.MethodPost, "/sessions", map[string]string{"email": d.email, "password": d.password}, &sess); err != nil {
 		return nil, err
 	}
-	if sess.Token == "" {
+	switch {
+	case d.session != "":
+		// Since 3.78 a session lives on the server until it is signed out: end it after the
+		// round, or every hourly round would leave one behind.
+		defer func() {
+			sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			d.do(sctx, http.MethodPost, "/sign-outs", nil, nil)
+		}()
+	case sess.Token != "":
+		d.token = sess.Token
+	default:
+		if sess.Outcome != "" {
+			return nil, fmt.Errorf("databasus: sign-in %s (the viewer account must not need a second factor)", sess.Outcome)
+		}
 		return nil, errors.New("databasus: no session")
 	}
-	d.token = sess.Token
-	defer func() { d.token = "" }()
 
 	var ws struct {
 		Items []struct {

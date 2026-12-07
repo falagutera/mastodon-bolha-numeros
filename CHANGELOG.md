@@ -3,6 +3,10 @@
 All notable changes to numeros. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/numeros:<version>-<build>`.
 
+## 0.5.6 — 2026-12-07
+
+- **Backups with Databasus 3.78:** the database backup card works again. Databasus 3.78 replaced the sign-in token with a session cookie that lasts until sign-out; numeros now uses that cookie and signs out after each hourly round, so sessions don't pile up. Older Databasus versions, with the token, still work.
+
 ## 0.5.5 — 2026-12-01
 
 - **Traffic page link:** the "coming soon" note about requests and traffic is gone. With the new `NUMEROS_METRICS_URL` the public page ends with a link to the instance's traffic page (bolha.us: metricas.bolha.us); without it there is no such section.

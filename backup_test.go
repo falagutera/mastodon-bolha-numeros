@@ -76,14 +76,26 @@ func TestVelero(t *testing.T) {
 }
 
 func TestDatabasus(t *testing.T) {
+	// Databasus 3.78 moved from a Bearer token to a server-side session cookie.
+	for _, cookie := range []bool{true, false} {
+		t.Run(map[bool]string{true: "cookie", false: "token"}[cookie], func(t *testing.T) { testDatabasus(t, cookie) })
+	}
+}
+
+func testDatabasus(t *testing.T, cookie bool) {
 	now := time.Now().UTC().Truncate(time.Second)
 	mux := http.NewServeMux()
+	signedOut := 0
 	auth := func(w http.ResponseWriter, r *http.Request) bool {
-		if r.Header.Get("Authorization") != "Bearer s1" {
-			w.WriteHeader(http.StatusUnauthorized)
-			return false
+		ok := r.Header.Get("Authorization") == "Bearer s1"
+		if cookie {
+			c, err := r.Cookie("databasus_session")
+			ok = err == nil && c.Value == "c1" && r.Header.Get("Authorization") == ""
 		}
-		return true
+		if !ok {
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+		return ok
 	}
 	mux.HandleFunc("POST /api/v1/sessions", func(w http.ResponseWriter, r *http.Request) {
 		var in map[string]string
@@ -92,7 +104,19 @@ func TestDatabasus(t *testing.T) {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
+		if cookie {
+			http.SetCookie(w, &http.Cookie{Name: "databasus_session", Value: "c1", Path: "/api", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+			fmt.Fprint(w, `{"outcome":"COMPLETED","userId":"u1"}`)
+			return
+		}
 		fmt.Fprint(w, `{"token":"s1"}`)
+	})
+	mux.HandleFunc("POST /api/v1/sign-outs", func(w http.ResponseWriter, r *http.Request) {
+		if auth(w, r) {
+			signedOut++
+			http.SetCookie(w, &http.Cookie{Name: "databasus_session", Path: "/api", MaxAge: -1})
+			w.WriteHeader(http.StatusNoContent)
+		}
 	})
 	mux.HandleFunc("GET /api/v1/workspaces", func(w http.ResponseWriter, r *http.Request) {
 		if auth(w, r) {
@@ -140,8 +164,11 @@ func TestDatabasus(t *testing.T) {
 		!b.LastAt.Equal(now.Add(-time.Hour)) || b.LastBytes != 1024<<20 || b.Stored != 3072<<20 || b.LastTook/time.Minute != 37 {
 		t.Errorf("databasus: %+v", b)
 	}
-	if d.token != "" {
-		t.Error("session token kept after the round")
+	if d.token != "" || d.session != "" {
+		t.Error("session kept after the round")
+	}
+	if want := map[bool]int{true: 1, false: 0}[cookie]; signedOut != want {
+		t.Errorf("signed out %d times, want %d", signedOut, want)
 	}
 	if _, err := d.backups(context.Background(), "missing"); err == nil {
 		t.Error("a database the viewer can't see should be an error")
