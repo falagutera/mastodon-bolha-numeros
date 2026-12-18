@@ -3,6 +3,10 @@
 All notable changes to numeros. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/numeros:<version>-<build>`.
 
+## 0.5.7 — 2026-12-18
+
+- **Release notes in the top bar:** a "Novidades" / "Release notes" link now sits at the top of the public page and of the personal page, like in the other bolha apps. The footer link stays.
+
 ## 0.5.6 — 2026-12-07
 
 - **Backups with Databasus 3.78:** the database backup card works again. Databasus 3.78 replaced the sign-in token with a session cookie that lasts until sign-out; numeros now uses that cookie and signs out after each hourly round, so sessions don't pile up. Older Databasus versions, with the token, still work.

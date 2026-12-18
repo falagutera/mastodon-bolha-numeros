@@ -11,7 +11,7 @@
 <div class="wrap">
   <div class="top">
     <a class="brand" href="{{if eq .Lang "en"}}/en/{{else}}/{{end}}"><span class="bubble"></span>numeros<span class="dom">.{{.Name}}</span></a>
-    <span class="nav">{{if and .LoggedIn (not .Public)}}<form class="inline" method="post" action="/logout"><input type="hidden" name="t" value="{{.CSRF}}"><input type="hidden" name="lang" value="{{.Lang}}"><button class="toggle" type="submit">{{.T.me_logout}}</button></form>{{end}}<a class="toggle" href="{{.OtherHref}}" hreflang="{{if eq .Lang "en"}}pt-BR{{else}}en{{end}}">{{.Other}}</a></span>
+    <span class="nav"><a class="toggle" href="/release-notes">{{.T.nav_notes}}</a>{{if and .LoggedIn (not .Public)}}<form class="inline" method="post" action="/logout"><input type="hidden" name="t" value="{{.CSRF}}"><input type="hidden" name="lang" value="{{.Lang}}"><button class="toggle" type="submit">{{.T.me_logout}}</button></form>{{end}}<a class="toggle" href="{{.OtherHref}}" hreflang="{{if eq .Lang "en"}}pt-BR{{else}}en{{end}}">{{.Other}}</a></span>
   </div>
 
 {{if .Error}}

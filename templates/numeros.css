@@ -1,7 +1,7 @@
 /* numeros: only what is its own. The look is assets/style.css (open/gcn/ui, never edited
    here); /numeros.css serves both, that one first. Rules below that repeat a ui selector are
    numeros's own sizes (the reference the ui came from). */
-.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:22px 0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em}
 .toggle{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);border:1px solid var(--border);border-radius:999px;padding:6px 12px;text-decoration:none}
 .hero{padding:34px 0 26px}
@@ -91,7 +91,7 @@ table.sw td.k{color:var(--text-dim)}
 .st.bad{color:#e5484d}
 .two.bkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:720px){.two.bkgrid{grid-template-columns:1fr}}
-.nav{display:flex;gap:8px;align-items:center}
+.nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 form.inline{display:inline;margin:0}
 button.toggle{background:none;cursor:pointer;font:inherit;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
 .toggle.me{color:var(--accent-strong);border-color:var(--accent)}
