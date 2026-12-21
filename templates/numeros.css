@@ -1,4 +1,4 @@
-/* numeros: only what is its own. The look is assets/style.css (open/gcn/ui, never edited
+/* numeros: only what is its own. The look is assets/style.css (open/base/ui, never edited
    here); /numeros.css serves both, that one first. Rules below that repeat a ui selector are
    numeros's own sizes (the reference the ui came from). */
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:22px 0}
