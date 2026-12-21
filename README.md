@@ -2,7 +2,7 @@
 
 A one-page view of any Mastodon instance in numbers: who posts the most, what goes
 around, and how the server is doing inside. Runs at [numeros.bolha.us](https://numeros.bolha.us)
-for bolha.us, in Portuguese (`/`) and English (`/en/`). AGPL-3.0.
+for bolha.us, in Portuguese (`/`) and English (`/en/`). MIT.
 
 - **Tops of 12**, for today, 7 days and 30 days: most toots, boosts and favs received,
   new followers, people followed, and people from other servers who talk to the instance the most.
