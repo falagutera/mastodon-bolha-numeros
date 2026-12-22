@@ -9,7 +9,7 @@ stages: [security, test, build]
 
 test:
   stage: test
-  image: golang:1.26-alpine
+  image: golang:1.27-alpine
   services:
     - name: postgres:17-alpine
       alias: postgres
@@ -23,7 +23,7 @@ test:
     - test -z "$(gofmt -l .)"
     - go vet ./...
     - go test ./...
-    - go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+    - go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
     - "$(go env GOPATH)/bin/govulncheck ./..."
 
 build:
