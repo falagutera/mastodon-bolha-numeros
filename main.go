@@ -16,6 +16,9 @@ import (
 	"syscall"
 	"time"
 	_ "time/tzdata" // the image has no zone files
+
+	"gitlab.gutocarvalho.net/open/base/goweb/logkit"
+	"gitlab.gutocarvalho.net/open/base/goweb/metrics"
 )
 
 type config struct {
@@ -58,6 +61,8 @@ type config struct {
 	clientSecret string
 	secret       []byte // signs the session cookie
 	pagesPath    string // who turned on their public page
+
+	metrics metrics.Config // the /metrics listener; off when empty
 }
 
 func env(k, def string) string {
@@ -83,6 +88,10 @@ func loadConfig() (config, error) {
 		searchPass:   os.Getenv("NUMEROS_SEARCH_PASSWORD"),
 		searchPrefix: env("NUMEROS_SEARCH_PREFIX", ""),
 		snapshotPath: env("NUMEROS_SNAPSHOT", ""),
+	}
+	c.metrics.Listen = os.Getenv("NUMEROS_METRICS_LISTEN")
+	if c.metrics.Check() != nil {
+		return c, fmt.Errorf("NUMEROS_METRICS_LISTEN must be host:port or :port, got %q", c.metrics.Listen)
 	}
 	pub, _ := url.Parse(c.instance)
 	c.name = env("NUMEROS_NAME", pub.Host)
@@ -171,19 +180,20 @@ func main() {
 		}
 		return
 	}
+	logkit.Init("numeros", version) // one JSON object per line from here on
 	cfg, err := loadConfig()
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	db, err := openStore(ctx, cfg)
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	if err := db.schema(ctx); err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	pub, _ := url.Parse(cfg.instance)
 	client := &http.Client{Timeout: 30 * time.Second,
@@ -193,30 +203,30 @@ func main() {
 		col.admin = &adminAPI{base: cfg.instance, token: cfg.adminToken, client: client}
 	}
 	if col.backups, err = backupSources(cfg, func(k string) string { return strings.TrimSpace(os.Getenv(k)) }); err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	if len(cfg.platform) > 0 {
 		if col.kube, err = inCluster(); err != nil {
-			log.Fatalf("NUMEROS_PLATFORM: %v", err)
+			logkit.Fatal(fmt.Errorf("NUMEROS_PLATFORM: %w", err))
 		}
 	}
 	col.load()
 	srv, err := newServer(cfg, col)
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	if cfg.clientID != "" {
 		// Visits get their own connection: they never wait on the hourly round.
 		visits, err := openStore(ctx, cfg)
 		if err != nil {
-			log.Fatal(err)
+			logkit.Fatal(err)
 		}
 		if err := visits.schema(ctx); err != nil {
-			log.Fatal(err)
+			logkit.Fatal(err)
 		}
 		pg, err := openPages(cfg.pagesPath)
 		if err != nil {
-			log.Fatalf("NUMEROS_PAGES_FILE: %v", err)
+			logkit.Fatal(fmt.Errorf("NUMEROS_PAGES_FILE: %w", err))
 		}
 		srv.enableAccounts(pg, newMeCache(meCompute(visits, cfg)), client)
 		srv.enableMore(newMeCache(moreCompute(visits, cfg)))
@@ -224,16 +234,14 @@ func main() {
 	}
 	go col.run(ctx)
 
-	hs := &http.Server{Addr: cfg.listen, Handler: srv.routes(), ReadHeaderTimeout: 5 * time.Second,
+	m := srv.newMetrics()
+	hs := &http.Server{Addr: cfg.listen, Handler: m.HTTP(srv.routes()), ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
-	go func() {
-		<-ctx.Done()
-		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		hs.Shutdown(sctx)
-	}()
 	log.Printf("numeros %s listening on %s for %s", version, cfg.listen, cfg.instance)
-	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+	if err := m.Start(ctx, cfg.metrics.Listen); err != nil {
+		logkit.Fatal(err)
+	}
+	if err := srv.probes.Serve(ctx, hs); err != nil { // returns after the requests in flight end
+		logkit.Fatal(err)
 	}
 }

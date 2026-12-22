@@ -234,6 +234,7 @@ policies and the backup section's RBAC, are in
 | `NUMEROS_DB_PASSWORD` | | required |
 | `NUMEROS_DB_SSLMODE` | `disable` | `require`, `verify-full`… for a database that wants TLS |
 | `NUMEROS_LISTEN` | `:8080` | address to listen on |
+| `NUMEROS_METRICS_LISTEN` | off | Where `/metrics` (Prometheus) listens, like `:9090`: a port of its own, with no sign-in. Never publish it. |
 | `NUMEROS_ADMIN_TOKEN` | | `admin:read` token of an account whose role can only **view the dashboard**: versions, space used, active users. Without it, the database's own version and size |
 | `NUMEROS_SEARCH_URL` / `_USER` / `_PASSWORD` / `_PREFIX` | | search cluster, for the index size (a monitor-only user is enough) |
 | `NUMEROS_TIMEZONE` | `America/Sao_Paulo` | "today" and the times shown |

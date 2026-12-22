@@ -52,6 +52,7 @@ To look at the rendered own page: `D=$(mktemp -d) && NUMEROS_DUMP=$D go test -ru
 | File | What |
 |---|---|
 | `main.go` | config from env, wiring, the hourly loop |
+| `ops.go`, `ops_test.go` | `/metrics`, `/livez`, `/readyz`, the stop and JSON logs (goweb `metrics`, `probe`, `logkit`; its decisions 0018, 0020): `/metrics` only on the NUMEROS_METRICS_LISTEN listener, never on the app's port |
 | `collector.go`, `snapshot.go` | one round: runs the queries, writes the snapshot JSON |
 | `store.go` | the public queries; shared SQL filters `localOK`, `remoteOK`, `postOK` |
 | `admin.go`, `backup.go` | admin API (versions, space) and backup sources (Velero, Databasus) |

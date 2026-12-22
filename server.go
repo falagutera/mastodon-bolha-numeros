@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.gutocarvalho.net/open/base/goweb/probe"
 	"gitlab.gutocarvalho.net/open/bolha/numeros/internal/relnotes"
 )
 
@@ -29,6 +30,8 @@ type server struct {
 
 	acc    *accounts    // nil: /minhaconta and public pages are off
 	client *http.Client // to the instance, for sign-in
+
+	probes *probe.Probes // /livez, /readyz and the stop
 }
 
 func newServer(cfg config, col *collector) (*server, error) {
@@ -66,7 +69,7 @@ func newServer(cfg config, col *collector) (*server, error) {
 		"; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	meCSP := "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src " + strings.Join(img, " ") +
 		"; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-	return &server{cfg: cfg, col: col, tmpl: tmpl, css: css, csp: csp, meCSP: meCSP}, nil
+	return &server{probes: probe.New(), cfg: cfg, col: col, tmpl: tmpl, css: css, csp: csp, meCSP: meCSP}, nil
 }
 
 func (s *server) routes() http.Handler {
@@ -80,7 +83,8 @@ func (s *server) routes() http.Handler {
 		w.Write(s.css)
 	})
 	mux.HandleFunc("GET /numeros.json", s.json)
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
+	s.probes.Register(mux)                      // /livez and /readyz
+	mux.Handle("GET /healthz", s.probes.Live()) // the old name, for the container healthcheck
 	relnotes.Register(mux, relnotes.PageOptions{App: "numeros", Domain: s.cfg.name, Version: version,
 		Source: "https://gitlab.gutocarvalho.net/open/bolha/numeros", LangKey: "numeros-lang", Style: string(s.css)}, releases)
 	if s.acc != nil {
