@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/jackc/pgx/v5 v5.13.0
-	gitlab.gutocarvalho.net/open/base/goweb v0.36.0
+	gitlab.gutocarvalho.net/open/base/goweb v0.38.0
 )
 
 require (
